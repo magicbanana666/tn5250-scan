@@ -239,10 +239,26 @@ public final class TerminalView extends View {
 
     @Override public boolean onKeyMultiple(int code, int count, KeyEvent ev) {
         if (code == KeyEvent.KEYCODE_UNKNOWN && ev.getCharacters() != null) {
-            session.type(ev.getCharacters());
+            typeText(ev.getCharacters());
             return true;
         }
         return super.onKeyMultiple(code, count, ev);
+    }
+
+    /** Text from the IME or a keyboard-wedge scanner: CR/LF act as the Enter key, TAB as Tab. */
+    private void typeText(CharSequence t) {
+        int from = 0;
+        for (int k = 0; k < t.length(); k++) {
+            char ch = t.charAt(k);
+            if (ch != '\n' && ch != '\r' && ch != '\t') continue;
+            if (k > from) session.type(t.subSequence(from, k));
+            from = k + 1;
+            if (ch == '\t') session.tab();
+            else if (ch == '\r' && k + 1 < t.length() && t.charAt(k + 1) == '\n') continue; // CRLF = one Enter
+            else if (enterKeySendsEnter) session.sendAid(Session.AID_ENTER);
+            else session.fieldExit(false);
+        }
+        if (from < t.length()) session.type(t.subSequence(from, t.length()));
     }
 
     // ---------------------------------------------------------------- soft keyboard
@@ -262,13 +278,13 @@ public final class TerminalView extends View {
 
             @Override public boolean commitText(CharSequence t, int pos) {
                 dropComposing();
-                if (t.length() > 0) session.type(t);
+                if (t.length() > 0) typeText(t);
                 return true;
             }
 
             @Override public boolean setComposingText(CharSequence t, int pos) {
                 dropComposing();
-                if (t.length() > 0) session.type(t);
+                if (t.length() > 0) typeText(t);
                 composing = t.toString();
                 return true;
             }
