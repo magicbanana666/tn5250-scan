@@ -107,9 +107,10 @@ public final class MainActivity extends Activity implements Session.Listener {
         enter.setBackgroundColor(0xFF2E7D32);
         keys.addView(enter);
         keys.addView(keyButton("Veld⇥", v -> session.fieldExit(false)));
+        keys.addView(keyButton("F2", v -> session.sendAid(Session.aidF(2))));
+        keys.addView(keyButton("F3", v -> session.sendAid(Session.aidF(3))));
         keys.addView(keyButton("Tab", v -> session.tab()));
         keys.addView(keyButton("⇤", v -> session.backTab()));
-        keys.addView(keyButton("F3", v -> session.sendAid(Session.aidF(3))));
         keys.addView(keyButton("F12", v -> session.sendAid(Session.aidF(12))));
         keys.addView(keyButton("F4", v -> session.sendAid(Session.aidF(4))));
         keys.addView(keyButton("F5", v -> session.sendAid(Session.aidF(5))));
@@ -217,9 +218,17 @@ public final class MainActivity extends Activity implements Session.Listener {
         Spinner cp = spinner(l, "Codepagina", CP_NAMES, java.util.Arrays.asList(CP_IDS).indexOf(prefs.getString("cp", "500")));
         Spinner act = spinner(l, "Na een camerascan", SCAN_ACTIONS, prefs.getInt("scanAction", 0));
         CheckBox hwEnter = check(l, "Enter van scanner/toetsenbord = Enter (anders Veld⇥)", prefs.getBoolean("hwEnter", true));
+        TextView ver = new TextView(this);
+        ver.setText("Versie " + Updater.currentVersion(this));
+        ver.setPadding(0, dp(12), 0, 0);
+        l.addView(ver);
+        Button upd = new Button(this);
+        upd.setText("Zoek update (GitHub)");
+        upd.setAllCaps(false);
+        l.addView(upd);
         ScrollView sv = new ScrollView(this);
         sv.addView(l);
-        new AlertDialog.Builder(this)
+        AlertDialog dlg = new AlertDialog.Builder(this)
                 .setTitle("Instellingen")
                 .setView(sv)
                 .setPositiveButton("Opslaan + verbinden", (d, w) -> {
@@ -247,6 +256,7 @@ public final class MainActivity extends Activity implements Session.Listener {
                 })
                 .setNegativeButton("Annuleer", null)
                 .show();
+        upd.setOnClickListener(v -> { dlg.dismiss(); new Updater(this).check(); });
     }
 
     private EditText field(LinearLayout l, String label, String value, int type) {
